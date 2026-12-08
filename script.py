@@ -553,9 +553,6 @@ def generar_excel(retiros, nombre_archivo=ARCHIVO_EXCEL):
     print(f"\nExcel generado: {nombre_archivo}")
     return nombre_archivo
 
-
-
-
 def obtener_retiros_definitivos():
     print("\nConsultando nuevamente los retiros anulados...\n")
 
@@ -616,18 +613,31 @@ def obtener_retiros_definitivos():
             if retiro_id in ids_encontrados:
                 continue
 
+            # 3. Recuperar el estado original
             retiro_original = originales_por_id[retiro_id]
-            estado_original = retiro_original.get("estado_retiro")
 
-            if not estado_original:
+            estado_original = str(
+                retiro_original.get("estado_retiro", "")
+            ).strip().upper()
+
+            if estado_original not in ["CREADO", "BODEGA"]:
                 raise ValueError(
-                    f"No se encontró el estado original del retiro "
-                    f"{retiro_id}."
+                    f"El retiro {retiro_id} tiene un estado original "
+                    f"inválido: {estado_original}"
                 )
 
+            # 4. Validar que el retiro consultado esté ANULADO
+            estado_actual = str(
+                item.get("estado_retiro", "")
+            ).strip().upper()
+
+            if estado_actual != "ANULADO":
+                continue
+
+            # 5. Construir registro definitivo
             retiro = {
                 "id": item.get("id"),
-                "estado_retiro": item.get("estado_retiro"),
+                "estado_retiro": estado_actual,
                 "estado_retiro_original": estado_original,
                 **{
                     campo: item.get(campo)
@@ -647,7 +657,7 @@ def obtener_retiros_definitivos():
 
         pagina += 1
 
-    # 3. Verificar que todos hayan sido encontrados
+    # 6. Verificar que todos hayan sido encontrados
     ids_faltantes = ids_originales - ids_encontrados
 
     if ids_faltantes:
@@ -657,7 +667,7 @@ def obtener_retiros_definitivos():
             + ". Verifica su estado en el backend."
         )
 
-    # 4. Guardar JSON definitivo
+    # 7. Guardar JSON definitivo
     with open(
         ARCHIVO_JSON_DEFINITIVO,
         "w",
