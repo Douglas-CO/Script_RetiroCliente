@@ -41,7 +41,7 @@ HEADERS_UAT = {
 PARAMS = {
     "page": 1,
     "page_size": PAGE_SIZE,
-    "estado_retiro_in": "CREADO,BODEGA",
+    "estado_retiro_in": "BODEGA",
     "filterByState": "false"
 }
 
